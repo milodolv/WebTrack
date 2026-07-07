@@ -32,12 +32,12 @@ export default function LandingPage() {
     <div className="min-h-screen">
       {/* Nav */}
       <nav className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4">
-        <span className="text-xl font-bold text-gradient">Trace</span>
+        <span className="text-xl font-bold text-gradient">WebTrack</span>
         <Link
-          href="/login"
+          href="/dashboard"
           className="rounded-lg bg-trace-blue px-4 py-2 text-sm font-medium text-white hover:bg-blue-600"
         >
-          Login
+          Dashboard
         </Link>
       </nav>
 
@@ -53,12 +53,12 @@ export default function LandingPage() {
           <span className="text-gradient">parcours visiteur</span>
         </h1>
         <p className="mx-auto mt-6 max-w-xl text-lg text-trace-muted">
-          Trace suit le trafic de vos sites — RedPulse, RenoveAI et plus — en temps réel.
+          WebTrack suit le trafic de vos sites — RedPulse, RenoveAI et plus — en temps réel.
           Sources, géolocalisation, funnels, tout en un seul dashboard.
         </p>
         <div className="mt-10 flex justify-center gap-4">
           <Link
-            href="/login"
+            href="/dashboard"
             className="rounded-lg bg-trace-blue px-6 py-3 text-sm font-medium text-white shadow-glow hover:bg-blue-600"
           >
             Accéder au dashboard
@@ -110,15 +110,15 @@ export default function LandingPage() {
       <section className="border-t border-trace-border py-20 text-center">
         <h2 className="text-2xl font-semibold">Prêt à suivre vos visiteurs ?</h2>
         <Link
-          href="/login"
+          href="/dashboard"
           className="mt-6 inline-block rounded-lg bg-trace-blue px-6 py-3 text-sm font-medium text-white hover:bg-blue-600"
         >
-          Login
+          Dashboard
         </Link>
       </section>
 
       <footer className="border-t border-trace-border py-8 text-center text-xs text-trace-muted">
-        Trace — Analytics interne · {new Date().getFullYear()}
+        WebTrack — Analytics interne · {new Date().getFullYear()}
       </footer>
     </div>
   );

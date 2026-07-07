@@ -20,7 +20,7 @@ export function DashboardNav() {
       <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4">
         <div className="flex items-center gap-6">
           <Link href="/dashboard" className="text-lg font-bold text-gradient">
-            Trace
+            WebTrack
           </Link>
           <nav className="hidden items-center gap-1 md:flex">
             {NAV.map((item) => (
@@ -41,15 +41,6 @@ export function DashboardNav() {
         </div>
         <div className="flex items-center gap-3">
           <SiteSelector />
-          <button
-            onClick={async () => {
-              await fetch("/api/auth/login", { method: "DELETE" });
-              window.location.href = "/login";
-            }}
-            className="text-xs text-trace-muted hover:text-trace-text"
-          >
-            Logout
-          </button>
         </div>
       </div>
     </header>

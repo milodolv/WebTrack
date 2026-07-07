@@ -1,14 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { requireAuth } from "@/lib/auth";
 import { normalizeReferrer } from "@/lib/utils";
 
 const ACTIVE_WINDOW_MS = 30 * 60 * 1000;
 
 export async function GET(request: NextRequest) {
-  try {
-    await requireAuth();
-    const siteId = request.nextUrl.searchParams.get("site_id");
+  const siteId = request.nextUrl.searchParams.get("site_id");
 
     if (!siteId) {
       return NextResponse.json({ error: "site_id required" }, { status: 400 });
@@ -96,7 +93,4 @@ export async function GET(request: NextRequest) {
       referrers: sortMap(referrerCounts),
       countries: sortMap(countryCounts),
     });
-  } catch {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
 }

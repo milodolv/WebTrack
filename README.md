@@ -1,4 +1,4 @@
-# Trace — Analytics interne
+# WebTrack — Analytics interne
 
 Outil d'analytics 100% interne pour suivre le parcours des visiteurs sur vos sites (RedPulse, RenoveAI, etc.).
 
@@ -29,7 +29,7 @@ npm run dev
 
 Ouvrir [http://localhost:3000](http://localhost:3000).
 
-**Login par défaut** (seed) : `admin@trace.local` / `trace2024`
+**Login par défaut** (seed) : `admin@webtrack.local` / `webtrack2024`
 
 ## Script de tracking
 
@@ -45,10 +45,10 @@ Le `TRACKING_ID` est généré dans **Settings** du dashboard.
 
 ```js
 // Event custom
-window.trace.track('signup', { plan: 'pro' });
+window.webtrack.track('signup', { plan: 'pro' });
 
 // Attacher un revenu à la session
-window.trace.identify(49.99);
+window.webtrack.identify(49.99);
 ```
 
 ## Pages

@@ -1,12 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { requireAuth } from "@/lib/auth";
 import { getDateRangeBounds, normalizeReferrer, type DateRange } from "@/lib/utils";
 
 export async function GET(request: NextRequest) {
-  try {
-    await requireAuth();
-    const siteId = request.nextUrl.searchParams.get("site_id");
+  const siteId = request.nextUrl.searchParams.get("site_id");
     const range = (request.nextUrl.searchParams.get("range") || "7d") as DateRange;
 
     if (!siteId) {
@@ -57,8 +54,5 @@ export async function GET(request: NextRequest) {
       })),
     }));
 
-    return NextResponse.json(formatted);
-  } catch {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  return NextResponse.json(formatted);
 }

@@ -5,7 +5,7 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
 export const metadata: Metadata = {
-  title: "Trace — Analytics interne",
+  title: "WebTrack — Analytics interne",
   description: "Suivi du parcours utilisateur, sources de trafic et carte mondiale en temps réel.",
 };
 

@@ -10,7 +10,7 @@ export default function SettingsPage() {
   const [creating, setCreating] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
 
-  const baseUrl = typeof window !== "undefined" ? window.location.origin : "https://trace.yourdomain.com";
+  const baseUrl = typeof window !== "undefined" ? window.location.origin : "https://webtrack.yourdomain.com";
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();

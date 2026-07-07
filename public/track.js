@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  var COOKIE = "_trace_sid";
+  var COOKIE = "_webtrack_sid";
   var TTL = 30 * 60 * 1000;
   var siteId = "";
   var endpoint = "";
@@ -120,7 +120,7 @@
     window.addEventListener("popstate", onRouteChange);
   }
 
-  window.trace = { track: track, identify: identify };
+  window.webtrack = { track: track, identify: identify };
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", init);
   } else {

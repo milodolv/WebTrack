@@ -12,8 +12,8 @@ function generateTrackingId(): string {
 const prisma = new PrismaClient();
 
 async function main() {
-  const email = process.env.ADMIN_EMAIL || "admin@trace.local";
-  const password = process.env.ADMIN_PASSWORD || "trace2024";
+  const email = process.env.ADMIN_EMAIL || "admin@webtrack.local";
+  const password = process.env.ADMIN_PASSWORD || "webtrack2024";
 
   const passwordHash = await bcrypt.hash(password, 10);
 

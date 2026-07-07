@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { requireAuth } from "@/lib/auth";
 import { normalizeReferrer } from "@/lib/utils";
 import { avatarGradient } from "@/lib/names";
 
@@ -8,9 +7,7 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  try {
-    await requireAuth();
-    const { id } = await params;
+  const { id } = await params;
 
     const visitor = await prisma.visitor.findUnique({
       where: { id },
@@ -91,9 +88,6 @@ export async function GET(
       heatmap,
       sessions,
     });
-  } catch {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
 }
 
 async function buildActivityHeatmap(visitorId: string) {

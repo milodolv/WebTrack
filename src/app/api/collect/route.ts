@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import { EventType, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { resolveGeo, getClientIp, fingerprintFromRequest } from "@/lib/geo";
 import { parseUserAgent } from "@/lib/ua";
@@ -125,8 +124,8 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const eventType = (body.type as EventType) || EventType.pageview;
-    const metadata: Prisma.InputJsonValue | undefined = body.metadata
+    const eventType = body.type || "pageview";
+    const metadataObj = body.metadata
       ? {
           ...body.metadata,
           ...(body.screen_width ? { screen_width: body.screen_width } : {}),
@@ -134,7 +133,8 @@ export async function POST(request: NextRequest) {
         }
       : body.screen_width
         ? { screen_width: body.screen_width, screen_height: body.screen_height }
-        : undefined;
+        : null;
+    const metadata = metadataObj ? JSON.stringify(metadataObj) : null;
 
     await prisma.event.create({
       data: {

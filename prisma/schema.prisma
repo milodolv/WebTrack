@@ -3,16 +3,10 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "sqlite"
   url      = env("DATABASE_URL")
 }
 
-enum EventType {
-  pageview
-  custom
-  purchase
-  signup
-}
 
 model User {
   id           String   @id @default(cuid())
@@ -67,11 +61,11 @@ model Event {
   session       Session   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   siteId        String
   site          Site      @relation(fields: [siteId], references: [id], onDelete: Cascade)
-  type          EventType
+  type          String
   pagePath      String?
   eventName     String?
-  revenueAmount Decimal?  @db.Decimal(12, 2)
-  metadata      Json?
+  revenueAmount Decimal?
+  metadata      String?
   timestamp     DateTime  @default(now())
 
   @@index([siteId, timestamp])
@@ -87,7 +81,7 @@ model Visitor {
   firstSeen     DateTime  @default(now())
   lastSeen      DateTime  @default(now())
   totalSessions Int       @default(1)
-  totalRevenue  Decimal   @default(0) @db.Decimal(12, 2)
+  totalRevenue  Decimal   @default(0)
   displayName   String
   sessions      Session[]
 
