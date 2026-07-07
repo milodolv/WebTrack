@@ -1,0 +1,96 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum EventType {
+  pageview
+  custom
+  purchase
+  signup
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+}
+
+model Site {
+  id         String    @id @default(cuid())
+  name       String
+  domain     String
+  trackingId String    @unique
+  createdAt  DateTime  @default(now())
+  sessions   Session[]
+  events     Event[]
+  visitors   Visitor[]
+}
+
+model Session {
+  id              String    @id @default(cuid())
+  siteId          String
+  site            Site      @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  sessionToken    String
+  country         String?
+  city            String?
+  lat             Float?
+  lng             Float?
+  device          String?
+  browser         String?
+  os              String?
+  referrerRaw     String?
+  utmSource       String?
+  utmMedium       String?
+  utmCampaign     String?
+  firstSeen       DateTime  @default(now())
+  lastSeen        DateTime  @default(now())
+  durationSeconds Int       @default(0)
+  isBounce        Boolean   @default(true)
+  visitorId       String?
+  visitor         Visitor?  @relation(fields: [visitorId], references: [id])
+  events          Event[]
+
+  @@index([siteId, lastSeen])
+  @@index([sessionToken, siteId])
+  @@index([visitorId])
+}
+
+model Event {
+  id            String    @id @default(cuid())
+  sessionId     String
+  session       Session   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  siteId        String
+  site          Site      @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  type          EventType
+  pagePath      String?
+  eventName     String?
+  revenueAmount Decimal?  @db.Decimal(12, 2)
+  metadata      Json?
+  timestamp     DateTime  @default(now())
+
+  @@index([siteId, timestamp])
+  @@index([sessionId])
+  @@index([type, pagePath])
+}
+
+model Visitor {
+  id            String    @id @default(cuid())
+  siteId        String
+  site          Site      @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  fingerprint   String
+  firstSeen     DateTime  @default(now())
+  lastSeen      DateTime  @default(now())
+  totalSessions Int       @default(1)
+  totalRevenue  Decimal   @default(0) @db.Decimal(12, 2)
+  displayName   String
+  sessions      Session[]
+
+  @@unique([siteId, fingerprint])
+  @@index([siteId, lastSeen])
+}
