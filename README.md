@@ -1,54 +1,56 @@
 # WebTrack — Analytics interne
 
-Outil d'analytics 100% interne pour suivre le parcours des visiteurs sur vos sites (RedPulse, RenoveAI, etc.).
+Outil d'analytics 100% interne pour suivre le parcours des visiteurs sur vos sites.
 
 ## Stack
 
 - **Next.js 14** (App Router) + TypeScript
-- **Tailwind CSS** — thème sombre noir/bleu
-- **PostgreSQL** (Railway) + **Prisma**
+- **Tailwind CSS** — thème sombre noir/violet (`#7C6FF0`)
+- **SQLite** en local / **PostgreSQL** (Railway) en prod + **Prisma**
 - **Vercel** pour le déploiement
 
 ## Démarrage rapide
 
 ```bash
-# Installer les dépendances
 npm install
-
-# Configurer la base de données
 cp .env.example .env
-# Éditer DATABASE_URL avec votre PostgreSQL Railway
-
-# Pousser le schema et seed
-npm run db:push
+npx prisma db push --force-reset   # première install ou changement de schema
 npm run db:seed
-
-# Lancer en dev
 npm run dev
 ```
 
 Ouvrir [http://localhost:3000](http://localhost:3000).
 
-**Login par défaut** (seed) : `admin@webtrack.local` / `webtrack2024`
+## Architecture des données
+
+Deux flux distincts :
+
+1. **Tracking client** — `track.js` envoie pageviews + events vers `POST /api/collect`
+2. **Revenue S2S** — le backend marchand appelle `POST /api/revenue` avec la clé API `wt_live_xxx`
+
+Reliés par `visitorId` via `window.webtrack.getVisitorId()`.
 
 ## Script de tracking
 
-Ajoutez sur chaque site connecté :
-
 ```html
-<script src="https://votre-domaine.vercel.app/track.js?site=TRACKING_ID" defer></script>
+<script defer data-site="TRACKING_KEY" src="https://votre-domaine.vercel.app/track.js"></script>
 ```
-
-Le `TRACKING_ID` est généré dans **Settings** du dashboard.
-
-### Events custom
 
 ```js
 // Event custom
-window.webtrack.track('signup', { plan: 'pro' });
+window.webtrack.event('signup', { plan: 'pro' });
 
-// Attacher un revenu à la session
-window.webtrack.identify(49.99);
+// Récupérer le visitorId pour le checkout backend
+const visitorId = window.webtrack.getVisitorId();
+```
+
+## Revenue (server-to-server)
+
+```bash
+curl -X POST https://votre-domaine.vercel.app/api/revenue \
+  -H "Authorization: Bearer wt_live_xxx" \
+  -H "Content-Type: application/json" \
+  -d '{"visitorId":"v_xxx","type":"purchase","name":"Purchase","amountCents":4999,"currency":"EUR"}'
 ```
 
 ## Pages
@@ -56,29 +58,34 @@ window.webtrack.identify(49.99);
 | Route | Description |
 |-------|-------------|
 | `/` | Landing page |
-| `/login` | Auth admin |
-| `/dashboard` | Métriques + sessions récentes |
-| `/visitor/[id]` | Profil visiteur + parcours détaillé |
-| `/funnel` | Entonnoir configurable |
-| `/realtime` | Carte mondiale + activité live |
+| `/dashboard` | Métriques + graph traffic/revenue |
+| `/visitor/[id]` | Profil visiteur + parcours |
+| `/funnel` | Entonnoir configurable (SVG) |
+| `/realtime` | Globe Cobe + activité live |
 | `/settings` | Gestion des sites + snippets |
 
 ## API
 
-- `POST /api/collect?site=TRACKING_ID` — collecte events (public, CORS)
-- `GET /api/dashboard` — métriques dashboard
-- `GET /api/sessions` — sessions récentes
-- `GET /api/visitor/:id` — détail visiteur
-- `GET /api/funnel` — calcul funnel
-- `GET /api/realtime` — sessions actives 30min
-- `GET/POST /api/sites` — gestion sites (auth requise)
+- `POST /api/collect` — collecte events (public, CORS)
+- `POST /api/revenue` — revenue S2S (Bearer apiKey)
+- `GET /api/dashboard?siteId=&range=today|7d|30d`
+- `GET /api/visitors?siteId=&sort=recent|revenue`
+- `GET /api/visitors/:id?siteId=`
+- `GET /api/funnel?siteId=&steps=/,pricing&range=`
+- `GET /api/realtime?siteId=`
+- `GET/POST /api/sites`
+
+## Géolocalisation (optionnel)
+
+Placer `GeoLite2-City.mmdb` dans `data/` pour activer MaxMind en local.
+Télécharger : [MaxMind GeoLite2](https://dev.maxmind.com/geoip/geolite2-free-geolocation-data)
 
 ## Déploiement Vercel
 
 1. Connecter le repo GitHub à Vercel
-2. Ajouter `DATABASE_URL` et `AUTH_SECRET` dans les env vars
-3. `npm run db:push && npm run db:seed` depuis votre machine ou CI
+2. `DATABASE_URL` → PostgreSQL Railway
+3. `npx prisma db push && npm run db:seed`
 
 ## Dépôt
 
-[github.com/milodolv/WebTrack](https://github.com/milodolv/WebTrack)
+[github.com/milodolv/WebTrack](https://github.com/milodolv/WebTrack.git)

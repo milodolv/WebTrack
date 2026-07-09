@@ -24,7 +24,7 @@ export function RangeSelector({ value, onChange, className }: RangeSelectorProps
           className={cn(
             "rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
             value === r.value
-              ? "bg-trace-blue text-white"
+              ? "bg-trace-accent text-white"
               : "text-trace-muted hover:text-trace-text"
           )}
         >

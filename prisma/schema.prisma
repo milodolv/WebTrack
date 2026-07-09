@@ -7,84 +7,100 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-
-model User {
-  id           String   @id @default(cuid())
-  email        String   @unique
-  passwordHash String
-  createdAt    DateTime @default(now())
-}
-
 model Site {
-  id         String    @id @default(cuid())
-  name       String
-  domain     String
-  trackingId String    @unique
-  createdAt  DateTime  @default(now())
-  sessions   Session[]
-  events     Event[]
-  visitors   Visitor[]
-}
+  id          String   @id @default(cuid())
+  name        String
+  domain      String   @unique
+  trackingKey String   @unique @default(cuid())
+  apiKey      String   @unique
+  createdAt   DateTime @default(now())
 
-model Session {
-  id              String    @id @default(cuid())
-  siteId          String
-  site            Site      @relation(fields: [siteId], references: [id], onDelete: Cascade)
-  sessionToken    String
-  country         String?
-  city            String?
-  lat             Float?
-  lng             Float?
-  device          String?
-  browser         String?
-  os              String?
-  referrerRaw     String?
-  utmSource       String?
-  utmMedium       String?
-  utmCampaign     String?
-  firstSeen       DateTime  @default(now())
-  lastSeen        DateTime  @default(now())
-  durationSeconds Int       @default(0)
-  isBounce        Boolean   @default(true)
-  visitorId       String?
-  visitor         Visitor?  @relation(fields: [visitorId], references: [id])
-  events          Event[]
-
-  @@index([siteId, lastSeen])
-  @@index([sessionToken, siteId])
-  @@index([visitorId])
-}
-
-model Event {
-  id            String    @id @default(cuid())
-  sessionId     String
-  session       Session   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-  siteId        String
-  site          Site      @relation(fields: [siteId], references: [id], onDelete: Cascade)
-  type          String
-  pagePath      String?
-  eventName     String?
-  revenueAmount Decimal?
-  metadata      String?
-  timestamp     DateTime  @default(now())
-
-  @@index([siteId, timestamp])
-  @@index([sessionId])
-  @@index([type, pagePath])
+  visitors  Visitor[]
+  sessions  Session[]
+  pageViews PageView[]
+  events    Event[]
 }
 
 model Visitor {
-  id            String    @id @default(cuid())
-  siteId        String
-  site          Site      @relation(fields: [siteId], references: [id], onDelete: Cascade)
-  fingerprint   String
-  firstSeen     DateTime  @default(now())
-  lastSeen      DateTime  @default(now())
-  totalSessions Int       @default(1)
-  totalRevenue  Decimal   @default(0)
-  displayName   String
-  sessions      Session[]
+  id          String
+  siteId      String
+  site        Site     @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  pseudonym   String
+  avatarSeed  String
+  country     String?
+  countryCode String?
+  city        String?
+  latitude    Float?
+  longitude   Float?
+  firstSeenAt DateTime @default(now())
+  lastSeenAt  DateTime @default(now())
 
-  @@unique([siteId, fingerprint])
-  @@index([siteId, lastSeen])
+  sessions  Session[]
+  pageViews PageView[]
+  events    Event[]
+
+  @@id([siteId, id])
+  @@index([siteId])
+}
+
+model Session {
+  id          String    @id @default(cuid())
+  siteId      String
+  site        Site      @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  visitorId   String
+  visitor     Visitor   @relation(fields: [siteId, visitorId], references: [siteId, id], onDelete: Cascade)
+  startedAt   DateTime  @default(now())
+  endedAt     DateTime?
+  durationSec Int?
+  referrer    String?
+  refSource   String?
+  utmSource   String?
+  utmMedium   String?
+  utmCampaign String?
+  browser     String?
+  os          String?
+  deviceType  String?
+
+  pageViews PageView[]
+  events    Event[]
+
+  @@index([siteId])
+  @@index([visitorId])
+}
+
+model PageView {
+  id          String   @id @default(cuid())
+  siteId      String
+  site        Site     @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  visitorId   String
+  visitor     Visitor  @relation(fields: [siteId, visitorId], references: [siteId, id], onDelete: Cascade)
+  sessionId   String
+  session     Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  path        String
+  enteredAt   DateTime @default(now())
+  durationSec Int?
+
+  @@index([siteId])
+  @@index([sessionId])
+}
+
+model Event {
+  id          String   @id @default(cuid())
+  siteId      String
+  site        Site     @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  visitorId   String
+  visitor     Visitor  @relation(fields: [siteId, visitorId], references: [siteId, id], onDelete: Cascade)
+  sessionId   String?
+  session     Session? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  type        String
+  name        String
+  amountCents Int?
+  currency    String?
+  metadata    String?
+  source      String   @default("client")
+  createdAt   DateTime @default(now())
+
+  @@index([siteId])
+  @@index([visitorId])
+  @@index([type])
 }

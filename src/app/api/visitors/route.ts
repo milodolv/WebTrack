@@ -1,0 +1,51 @@
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { avatarGradient } from "@/lib/names";
+
+export async function GET(request: NextRequest) {
+  const siteId = request.nextUrl.searchParams.get("siteId") || request.nextUrl.searchParams.get("site_id");
+  const sort = request.nextUrl.searchParams.get("sort") || "recent";
+  const page = parseInt(request.nextUrl.searchParams.get("page") || "1", 10);
+  const limit = 50;
+
+  if (!siteId) {
+    return NextResponse.json({ error: "siteId required" }, { status: 400 });
+  }
+
+  const visitors = await prisma.visitor.findMany({
+    where: { siteId },
+    include: {
+      events: {
+        where: { type: { in: ["purchase", "refund"] } },
+        select: { amountCents: true, type: true },
+      },
+      _count: { select: { sessions: true } },
+    },
+    orderBy: sort === "revenue" ? undefined : { lastSeenAt: "desc" },
+    skip: (page - 1) * limit,
+    take: limit,
+  });
+
+  const mapped = visitors.map((v) => {
+    const revenueCents = v.events.reduce((s, e) => {
+      const cents = e.amountCents || 0;
+      return s + (e.type === "refund" ? -cents : cents);
+    }, 0);
+    return {
+      id: v.id,
+      pseudonym: v.pseudonym,
+      avatarGradient: avatarGradient(v.avatarSeed),
+      country: v.country,
+      firstSeenAt: v.firstSeenAt,
+      lastSeenAt: v.lastSeenAt,
+      sessionCount: v._count.sessions,
+      revenue: revenueCents / 100,
+    };
+  });
+
+  if (sort === "revenue") {
+    mapped.sort((a, b) => b.revenue - a.revenue);
+  }
+
+  return NextResponse.json(mapped);
+}

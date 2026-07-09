@@ -6,7 +6,8 @@ export interface Site {
   id: string;
   name: string;
   domain: string;
-  trackingId: string;
+  trackingKey: string;
+  apiKey: string;
   createdAt: string;
 }
 
@@ -31,14 +32,15 @@ export function SitesProvider({ children }: { children: React.ReactNode }) {
       if (res.ok) {
         const data = await res.json();
         setSites(data);
-        if (data.length && !selectedSiteId) {
-          setSelectedSiteId(data[0].id);
-        }
+        setSelectedSiteId((prev) => {
+          if (prev && data.some((s: Site) => s.id === prev)) return prev;
+          return data[0]?.id ?? null;
+        });
       }
     } finally {
       setLoading(false);
     }
-  }, [selectedSiteId]);
+  }, []);
 
   useEffect(() => {
     refresh();

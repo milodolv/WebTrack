@@ -39,7 +39,13 @@ export function variation(current: number, previous: number): number | null {
   return ((current - previous) / previous) * 100;
 }
 
-export type DateRange = "today" | "7d" | "30d";
+export type DateRange = "today" | "7d" | "30d" | "custom";
+
+export interface PeriodSelection {
+  range: DateRange;
+  start?: string;
+  end?: string;
+}
 
 export function getDateRangeBounds(range: DateRange): {
   start: Date;
@@ -60,11 +66,13 @@ export function getDateRangeBounds(range: DateRange): {
     prevStart.setHours(0, 0, 0, 0);
   } else if (range === "7d") {
     start.setDate(start.getDate() - 7);
+    start.setHours(0, 0, 0, 0);
     const days = 7;
     prevEnd.setTime(start.getTime() - 1);
     prevStart.setTime(start.getTime() - days * 24 * 60 * 60 * 1000);
-  } else {
+  } else if (range === "30d") {
     start.setDate(start.getDate() - 30);
+    start.setHours(0, 0, 0, 0);
     const days = 30;
     prevEnd.setTime(start.getTime() - 1);
     prevStart.setTime(start.getTime() - days * 24 * 60 * 60 * 1000);
@@ -73,28 +81,96 @@ export function getDateRangeBounds(range: DateRange): {
   return { start, end, prevStart, prevEnd };
 }
 
-export function normalizeReferrer(referrer: string | null | undefined): string {
-  if (!referrer) return "Direct";
+export function getCustomDateRangeBounds(startStr: string, endStr: string): {
+  start: Date;
+  end: Date;
+  prevStart: Date;
+  prevEnd: Date;
+} {
+  const start = new Date(startStr);
+  start.setHours(0, 0, 0, 0);
+  const end = new Date(endStr);
+  end.setHours(23, 59, 59, 999);
+
+  const durationMs = end.getTime() - start.getTime();
+  const prevEnd = new Date(start.getTime() - 1);
+  const prevStart = new Date(prevEnd.getTime() - durationMs);
+  prevStart.setHours(0, 0, 0, 0);
+
+  return { start, end, prevStart, prevEnd };
+}
+
+export function isSameDayRange(start: Date, end: Date): boolean {
+  return start.toDateString() === end.toDateString();
+}
+
+export function formatPeriodLabel(period: PeriodSelection): string {
+  if (period.range === "custom" && period.start && period.end) {
+    const s = new Date(period.start).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+    const e = new Date(period.end).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" });
+    return `${s} → ${e}`;
+  }
+  if (period.range === "today") return "Aujourd'hui";
+  if (period.range === "7d") return "7 derniers jours";
+  return "30 derniers jours";
+}
+
+const REF_SOURCE_MAP: [string, string][] = [
+  ["google.", "google"],
+  ["tiktok.com", "tiktok"],
+  ["instagram.com", "instagram"],
+  ["l.instagram.com", "instagram"],
+  ["facebook.com", "facebook"],
+  ["twitter.com", "twitter"],
+  ["x.com", "twitter"],
+  ["linkedin.com", "linkedin"],
+  ["youtube.com", "youtube"],
+  ["chat.openai.com", "chatgpt"],
+  ["chatgpt.com", "chatgpt"],
+  ["bing.com", "bing"],
+  ["yahoo.com", "yahoo"],
+  ["reddit.com", "reddit"],
+  ["pinterest.com", "pinterest"],
+];
+
+export function parseRefSource(referrer: string | null | undefined): string {
+  if (!referrer) return "direct";
   try {
-    const url = new URL(referrer);
-    const host = url.hostname.replace(/^www\./, "");
-    const known: Record<string, string> = {
-      "tiktok.com": "TikTok",
-      "instagram.com": "Instagram",
-      "l.instagram.com": "Instagram",
-      "google.com": "Google",
-      "google.fr": "Google",
-      "facebook.com": "Facebook",
-      "twitter.com": "Twitter",
-      "x.com": "X",
-      "linkedin.com": "LinkedIn",
-      "youtube.com": "YouTube",
-    };
-    for (const [domain, label] of Object.entries(known)) {
-      if (host.includes(domain)) return label;
+    const host = new URL(referrer).hostname.replace(/^www\./, "").toLowerCase();
+    for (const [pattern, source] of REF_SOURCE_MAP) {
+      if (host.includes(pattern)) return source;
     }
     return host;
   } catch {
-    return referrer || "Direct";
+    return "direct";
   }
+}
+
+export function normalizeReferrer(referrer: string | null | undefined): string {
+  const source = parseRefSource(referrer);
+  const labels: Record<string, string> = {
+    direct: "Direct",
+    google: "Google",
+    tiktok: "TikTok",
+    instagram: "Instagram",
+    facebook: "Facebook",
+    twitter: "X",
+    linkedin: "LinkedIn",
+    youtube: "YouTube",
+    chatgpt: "ChatGPT",
+    bing: "Bing",
+    yahoo: "Yahoo",
+    reddit: "Reddit",
+    pinterest: "Pinterest",
+  };
+  return labels[source] || source;
+}
+
+export function formatCents(cents: number, currency = "EUR"): string {
+  return new Intl.NumberFormat("fr-FR", {
+    style: "currency",
+    currency,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  }).format(cents / 100);
 }

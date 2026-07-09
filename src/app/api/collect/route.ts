@@ -1,50 +1,93 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { resolveGeo, getClientIp, fingerprintFromRequest } from "@/lib/geo";
+import { resolveGeo, getClientIp } from "@/lib/geo";
 import { parseUserAgent } from "@/lib/ua";
-import { generateDisplayName } from "@/lib/names";
+import { generatePseudonym, avatarSeedFromId } from "@/lib/names";
+import { parseRefSource } from "@/lib/utils";
 
 const SESSION_TIMEOUT_MS = 30 * 60 * 1000;
+const CORS_HEADERS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type",
+};
 
 interface CollectPayload {
-  type: string;
-  page_path?: string;
-  event_name?: string;
-  revenue_amount?: number;
+  siteKey: string;
+  visitorId: string;
+  type: "pageview" | "event";
+  path?: string;
+  eventName?: string;
   metadata?: Record<string, unknown>;
-  session_token?: string;
   referrer?: string;
-  utm_source?: string;
-  utm_medium?: string;
-  utm_campaign?: string;
-  screen_width?: number;
-  screen_height?: number;
+  utmSource?: string;
+  utmMedium?: string;
+  utmCampaign?: string;
+  screenW?: number;
+  screenH?: number;
 }
 
 export async function OPTIONS() {
-  return new NextResponse(null, {
-    status: 204,
-    headers: {
-      "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Methods": "POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type",
+  return new NextResponse(null, { status: 204, headers: CORS_HEADERS });
+}
+
+async function getActiveSession(siteId: string, visitorId: string) {
+  const cutoff = new Date(Date.now() - SESSION_TIMEOUT_MS);
+  const session = await prisma.session.findFirst({
+    where: {
+      siteId,
+      visitorId,
+      OR: [
+        { pageViews: { some: { enteredAt: { gte: cutoff } } } },
+        { events: { some: { createdAt: { gte: cutoff } } } },
+        { startedAt: { gte: cutoff } },
+      ],
+    },
+    orderBy: { startedAt: "desc" },
+    include: {
+      pageViews: { orderBy: { enteredAt: "desc" }, take: 1 },
     },
   });
+  return session;
+}
+
+async function closePreviousPageView(sessionId: string, now: Date) {
+  const prev = await prisma.pageView.findFirst({
+    where: { sessionId, durationSec: null },
+    orderBy: { enteredAt: "desc" },
+  });
+  if (prev) {
+    const durationSec = Math.max(
+      1,
+      Math.floor((now.getTime() - prev.enteredAt.getTime()) / 1000)
+    );
+    await prisma.pageView.update({
+      where: { id: prev.id },
+      data: { durationSec },
+    });
+  }
 }
 
 export async function POST(request: NextRequest) {
   try {
-    const siteId = request.nextUrl.searchParams.get("site");
-    if (!siteId) {
-      return NextResponse.json({ ok: false }, { status: 400 });
+    let body: CollectPayload;
+    const contentType = request.headers.get("content-type") || "";
+    if (contentType.includes("application/json")) {
+      body = await request.json();
+    } else {
+      const text = await request.text();
+      body = JSON.parse(text) as CollectPayload;
     }
 
-    const site = await prisma.site.findUnique({ where: { trackingId: siteId } });
+    if (!body.siteKey || !body.visitorId) {
+      return NextResponse.json({ ok: false }, { status: 400, headers: CORS_HEADERS });
+    }
+
+    const site = await prisma.site.findUnique({ where: { trackingKey: body.siteKey } });
     if (!site) {
-      return NextResponse.json({ ok: false }, { status: 404 });
+      return NextResponse.json({ ok: false }, { status: 404, headers: CORS_HEADERS });
     }
 
-    const body = (await request.json()) as CollectPayload;
     const ip = getClientIp(request);
     const userAgent = request.headers.get("user-agent") || "";
     const now = new Date();
@@ -54,119 +97,99 @@ export async function POST(request: NextRequest) {
       Promise.resolve(parseUserAgent(userAgent)),
     ]);
 
-    const fingerprint = fingerprintFromRequest(ip, userAgent);
-    const sessionToken = body.session_token || `anon_${fingerprint}_${Date.now()}`;
-
-    let session = await prisma.session.findFirst({
-      where: {
-        siteId: site.id,
-        sessionToken,
-        lastSeen: { gte: new Date(now.getTime() - SESSION_TIMEOUT_MS) },
-      },
+    let visitor = await prisma.visitor.findUnique({
+      where: { siteId_id: { siteId: site.id, id: body.visitorId } },
     });
 
-    if (!session) {
-      let visitor = await prisma.visitor.findUnique({
-        where: { siteId_fingerprint: { siteId: site.id, fingerprint } },
-      });
-
-      if (!visitor) {
-        visitor = await prisma.visitor.create({
-          data: {
-            siteId: site.id,
-            fingerprint,
-            displayName: generateDisplayName(),
-          },
-        });
-      } else {
-        await prisma.visitor.update({
-          where: { id: visitor.id },
-          data: { lastSeen: now, totalSessions: { increment: 1 } },
-        });
-      }
-
-      session = await prisma.session.create({
+    if (!visitor) {
+      visitor = await prisma.visitor.create({
         data: {
+          id: body.visitorId,
           siteId: site.id,
-          sessionToken,
-          visitorId: visitor.id,
+          pseudonym: generatePseudonym(),
+          avatarSeed: avatarSeedFromId(body.visitorId),
           country: geo.country,
+          countryCode: geo.countryCode,
           city: geo.city,
-          lat: geo.lat,
-          lng: geo.lng,
-          device: ua.device,
-          browser: ua.browser,
-          os: ua.os,
-          referrerRaw: body.referrer || null,
-          utmSource: body.utm_source || null,
-          utmMedium: body.utm_medium || null,
-          utmCampaign: body.utm_campaign || null,
+          latitude: geo.latitude,
+          longitude: geo.longitude,
         },
       });
     } else {
-      const durationSeconds = Math.floor(
-        (now.getTime() - session.firstSeen.getTime()) / 1000
-      );
-      await prisma.session.update({
-        where: { id: session.id },
+      await prisma.visitor.update({
+        where: { siteId_id: { siteId: site.id, id: body.visitorId } },
         data: {
-          lastSeen: now,
-          durationSeconds,
-          isBounce: false,
+          lastSeenAt: now,
+          country: visitor.country ?? geo.country,
+          countryCode: visitor.countryCode ?? geo.countryCode,
+          city: visitor.city ?? geo.city,
+          latitude: visitor.latitude ?? geo.latitude,
+          longitude: visitor.longitude ?? geo.longitude,
         },
       });
-
-      if (session.visitorId) {
-        await prisma.visitor.update({
-          where: { id: session.visitorId },
-          data: { lastSeen: now },
-        });
-      }
     }
 
-    const eventType = body.type || "pageview";
-    const metadataObj = body.metadata
-      ? {
-          ...body.metadata,
-          ...(body.screen_width ? { screen_width: body.screen_width } : {}),
-          ...(body.screen_height ? { screen_height: body.screen_height } : {}),
-        }
-      : body.screen_width
-        ? { screen_width: body.screen_width, screen_height: body.screen_height }
-        : null;
-    const metadata = metadataObj ? JSON.stringify(metadataObj) : null;
+    let session = await getActiveSession(site.id, body.visitorId);
 
-    await prisma.event.create({
-      data: {
-        sessionId: session.id,
-        siteId: site.id,
-        type: eventType,
-        pagePath: body.page_path || null,
-        eventName: body.event_name || null,
-        revenueAmount: body.revenue_amount ?? null,
-        metadata,
-      },
+    if (!session) {
+      session = await prisma.session.create({
+        data: {
+          siteId: site.id,
+          visitorId: body.visitorId,
+          referrer: body.referrer || null,
+          refSource: parseRefSource(body.referrer),
+          utmSource: body.utmSource || null,
+          utmMedium: body.utmMedium || null,
+          utmCampaign: body.utmCampaign || null,
+          browser: ua.browser,
+          os: ua.os,
+          deviceType: ua.deviceType,
+        },
+        include: { pageViews: true },
+      });
+    }
+
+    const metadata = body.metadata
+      ? JSON.stringify({
+          ...body.metadata,
+          ...(body.screenW ? { screenW: body.screenW, screenH: body.screenH } : {}),
+        })
+      : body.screenW
+        ? JSON.stringify({ screenW: body.screenW, screenH: body.screenH })
+        : null;
+
+    if (body.type === "pageview") {
+      await closePreviousPageView(session.id, now);
+      await prisma.pageView.create({
+        data: {
+          siteId: site.id,
+          visitorId: body.visitorId,
+          sessionId: session.id,
+          path: body.path || "/",
+        },
+      });
+    } else {
+      await prisma.event.create({
+        data: {
+          siteId: site.id,
+          visitorId: body.visitorId,
+          sessionId: session.id,
+          type: "custom",
+          name: body.eventName || "event",
+          metadata,
+          source: "client",
+        },
+      });
+    }
+
+    const durationSec = Math.floor((now.getTime() - session.startedAt.getTime()) / 1000);
+    await prisma.session.update({
+      where: { id: session.id },
+      data: { durationSec },
     });
 
-    if (body.revenue_amount && body.revenue_amount > 0 && session.visitorId) {
-      await prisma.visitor.update({
-        where: { id: session.visitorId },
-        data: {
-          totalRevenue: { increment: body.revenue_amount },
-        },
-      });
-    }
-
-    return NextResponse.json(
-      { ok: true, session_token: sessionToken },
-      {
-        headers: { "Access-Control-Allow-Origin": "*" },
-      }
-    );
+    return NextResponse.json({ ok: true }, { headers: CORS_HEADERS });
   } catch {
-    return NextResponse.json(
-      { ok: false },
-      { status: 500, headers: { "Access-Control-Allow-Origin": "*" } }
-    );
+    return NextResponse.json({ ok: false }, { status: 500, headers: CORS_HEADERS });
   }
 }

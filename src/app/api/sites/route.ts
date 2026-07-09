@@ -1,11 +1,18 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { generateTrackingId } from "@/lib/names";
+import { generateApiKey } from "@/lib/names";
 
 export async function GET() {
   const sites = await prisma.site.findMany({
     orderBy: { createdAt: "desc" },
-    select: { id: true, name: true, domain: true, trackingId: true, createdAt: true },
+    select: {
+      id: true,
+      name: true,
+      domain: true,
+      trackingKey: true,
+      apiKey: true,
+      createdAt: true,
+    },
   });
   return NextResponse.json(sites);
 }
@@ -17,11 +24,7 @@ export async function POST(request: Request) {
   }
 
   const site = await prisma.site.create({
-    data: {
-      name,
-      domain,
-      trackingId: generateTrackingId(),
-    },
+    data: { name, domain, apiKey: generateApiKey() },
   });
 
   return NextResponse.json(site);

@@ -5,31 +5,30 @@
 @tailwind utilities;
 
 :root {
-  --trace-bg: #0a0a0f;
-  --trace-card: #12121a;
-  --trace-border: #1e1e2e;
-  --trace-blue: #3b82f6;
+  --trace-bg: #08080d;
+  --trace-card: #111118;
+  --trace-border: #1c1c28;
+  --trace-accent: #7C6FF0;
 }
 
 body {
   background: var(--trace-bg);
-  color: #e4e4e7;
+  color: #e8e8ed;
   font-family: 'Inter', system-ui, sans-serif;
 }
 
 @layer utilities {
   .text-gradient {
-    @apply bg-gradient-to-r from-blue-400 to-blue-600 bg-clip-text text-transparent;
+    @apply bg-gradient-to-r from-[#9b8ff5] to-[#7C6FF0] bg-clip-text text-transparent;
   }
   .card {
-    @apply rounded-xl border border-trace-border bg-trace-card;
+    @apply rounded-2xl border border-trace-border bg-trace-card;
   }
   .glow-border {
-    box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.2), 0 0 20px rgba(59, 130, 246, 0.05);
+    box-shadow: 0 0 0 1px rgba(124, 111, 240, 0.18), 0 0 24px rgba(124, 111, 240, 0.06);
   }
 }
 
-/* Scrollbar */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: #2a2a3a; border-radius: 3px; }
