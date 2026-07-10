@@ -27,6 +27,10 @@ interface CollectPayload {
   screenH?: number;
 }
 
+function isWebVital(body: CollectPayload) {
+  return body.type === "event" && body.eventName === "web_vital";
+}
+
 export async function OPTIONS() {
   return new NextResponse(null, { status: 204, headers: CORS_HEADERS });
 }
@@ -169,14 +173,20 @@ export async function POST(request: NextRequest) {
         },
       });
     } else {
+      const eventType = isWebVital(body) ? "web_vital" : "custom";
+      const eventName = isWebVital(body) ? "web_vital" : body.eventName || "event";
+      const meta = isWebVital(body) && body.metadata
+        ? JSON.stringify({ ...body.metadata, path: body.path || body.metadata.path })
+        : metadata;
+
       await prisma.event.create({
         data: {
           siteId: site.id,
           visitorId: body.visitorId,
           sessionId: session.id,
-          type: "custom",
-          name: body.eventName || "event",
-          metadata,
+          type: eventType,
+          name: eventName,
+          metadata: meta,
           source: "client",
         },
       });

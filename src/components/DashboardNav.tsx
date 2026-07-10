@@ -7,8 +7,10 @@ import { SiteSelector } from "./SiteSelector";
 
 const NAV = [
   { href: "/dashboard", label: "Dashboard" },
+  { href: "/profiles", label: "Profiles" },
   { href: "/funnel", label: "Funnel" },
   { href: "/realtime", label: "Realtime" },
+  { href: "/performance", label: "Performance" },
   { href: "/settings", label: "Settings" },
 ];
 
@@ -16,10 +18,10 @@ export function DashboardNav() {
   const pathname = usePathname();
 
   return (
-    <header className="sticky top-0 z-50 border-b border-trace-border bg-trace-bg/80 backdrop-blur-md">
-      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4">
+    <header className="sticky top-0 z-50 border-b border-white/[0.06] bg-[#06060b]/70 backdrop-blur-xl">
+      <div className="mx-auto flex h-14 max-w-[1400px] items-center justify-between px-4 md:px-6">
         <div className="flex items-center gap-6">
-          <Link href="/dashboard" className="text-lg font-bold text-gradient">
+          <Link href="/dashboard" className="text-lg font-bold tracking-tight text-gradient">
             WebTrack
           </Link>
           <nav className="hidden items-center gap-1 md:flex">
@@ -28,10 +30,10 @@ export function DashboardNav() {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "rounded-md px-3 py-1.5 text-sm transition-colors",
+                  "rounded-lg px-3 py-1.5 text-sm font-medium transition-all",
                   pathname.startsWith(item.href)
-                    ? "bg-trace-border text-trace-text"
-                    : "text-trace-muted hover:text-trace-text"
+                    ? "bg-white/[0.06] text-white shadow-sm"
+                    : "text-trace-muted hover:bg-white/[0.03] hover:text-trace-text"
                 )}
               >
                 {item.label}

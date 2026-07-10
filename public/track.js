@@ -84,6 +84,58 @@
     );
   }
 
+  function collectWebVitals() {
+    var vitals = { path: location.pathname + location.search };
+    var sent = false;
+
+    function flush() {
+      if (sent) return;
+      sent = true;
+      track("event", { eventName: "web_vital", metadata: vitals });
+    }
+
+    try {
+      if ("PerformanceObserver" in window) {
+        try {
+          new PerformanceObserver(function (list) {
+            var entries = list.getEntries();
+            var last = entries[entries.length - 1];
+            if (last) vitals.lcp = Math.round(last.startTime);
+          }).observe({ type: "largest-contentful-paint", buffered: true });
+        } catch (e) {}
+
+        try {
+          var cls = 0;
+          new PerformanceObserver(function (list) {
+            list.getEntries().forEach(function (e) {
+              if (!e.hadRecentInput) cls += e.value;
+            });
+            vitals.cls = Math.round(cls * 1000) / 1000;
+          }).observe({ type: "layout-shift", buffered: true });
+        } catch (e) {}
+
+        try {
+          new PerformanceObserver(function (list) {
+            list.getEntries().forEach(function (e) {
+              vitals.inp = Math.round(e.duration);
+            });
+          }).observe({ type: "event", buffered: true, durationThreshold: 16 });
+        } catch (e) {}
+      }
+
+      var nav = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+      if (nav) {
+        vitals.ttfb = Math.round(nav.responseStart - nav.requestStart);
+        vitals.fcp = Math.round(nav.domContentLoadedEventEnd - nav.startTime);
+      }
+
+      document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState === "hidden") flush();
+      });
+      setTimeout(flush, 10000);
+    } catch (e) {}
+  }
+
   function pageview() {
     track("pageview");
   }
@@ -95,6 +147,7 @@
   function init() {
     getScriptConfig();
     pageview();
+    collectWebVitals();
 
     var pushState = history.pushState;
     history.pushState = function () {

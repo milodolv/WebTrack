@@ -174,3 +174,13 @@ export function formatCents(cents: number, currency = "EUR"): string {
     maximumFractionDigits: 2,
   }).format(cents / 100);
 }
+
+export function timeAgo(date: string | Date): string {
+  const sec = Math.floor((Date.now() - new Date(date).getTime()) / 1000);
+  if (sec < 60) return "now";
+  const min = Math.floor(sec / 60);
+  if (min < 60) return `${min}m`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return `${h}h`;
+  return `${Math.floor(h / 24)}d`;
+}

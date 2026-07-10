@@ -4,6 +4,7 @@ import {
   getDateRangeBounds,
   getCustomDateRangeBounds,
   isSameDayRange,
+  normalizeReferrer,
   variation,
   type DateRange,
 } from "@/lib/utils";
@@ -125,11 +126,12 @@ export async function GET(request: NextRequest) {
   const conversionRate = people ? (purchases / people) * 100 : 0;
   const prevConversionRate = prevPeople ? (prevPurchases / prevPeople) * 100 : 0;
 
-  const [timeSeries, revenueSeries, eventMarkers, last30mSeries] = await Promise.all([
+  const [timeSeries, revenueSeries, eventMarkers, last30mSeries, channelAttribution] = await Promise.all([
     buildTimeSeries(filter, start, end, bucketMode),
     buildRevenueSeries(filter, start, end, bucketMode),
     buildEventMarkers(filter, start, end, bucketMode),
     buildLast30mSeries(filter),
+    buildChannelAttribution(filter, start, end),
   ]);
 
   const last30m = await prisma.visitor.count({
@@ -156,8 +158,63 @@ export async function GET(request: NextRequest) {
     siteBreakdown,
     last30m,
     last30mSeries,
+    channelAttribution,
     period: { start: start.toISOString(), end: end.toISOString() },
   });
+}
+
+async function buildChannelAttribution(
+  filter: { siteId?: string },
+  start: Date,
+  end: Date
+) {
+  const sessions = await prisma.session.findMany({
+    where: { ...filter, startedAt: { gte: start, lte: end } },
+    select: { visitorId: true, utmSource: true, referrer: true },
+  });
+
+  const peopleMap = new Map<string, Set<string>>();
+  for (const s of sessions) {
+    const channel = s.utmSource || normalizeReferrer(s.referrer) || "Direct";
+    if (!peopleMap.has(channel)) peopleMap.set(channel, new Set());
+    peopleMap.get(channel)!.add(s.visitorId);
+  }
+
+  const purchases = await prisma.event.findMany({
+    where: {
+      ...filter,
+      type: { in: ["purchase", "refund"] },
+      createdAt: { gte: start, lte: end },
+    },
+    include: { session: { select: { utmSource: true, referrer: true } } },
+  });
+
+  const revenueMap = new Map<string, number>();
+  const convMap = new Map<string, number>();
+  for (const p of purchases) {
+    const channel =
+      p.session?.utmSource || normalizeReferrer(p.session?.referrer) || "Direct";
+    const cents = p.amountCents || 0;
+    const delta = (p.type === "refund" ? -cents : cents) / 100;
+    revenueMap.set(channel, (revenueMap.get(channel) || 0) + delta);
+    if (p.type === "purchase") {
+      convMap.set(channel, (convMap.get(channel) || 0) + 1);
+    }
+  }
+
+  const channels = new Set([
+    ...Array.from(peopleMap.keys()),
+    ...Array.from(revenueMap.keys()),
+  ]);
+  return Array.from(channels)
+    .map((name) => ({
+      name,
+      people: peopleMap.get(name)?.size || 0,
+      revenue: Math.round((revenueMap.get(name) || 0) * 100) / 100,
+      conversions: convMap.get(name) || 0,
+    }))
+    .sort((a, b) => b.revenue - a.revenue || b.people - a.people)
+    .slice(0, 10);
 }
 
 async function buildMonthlyRevenue(filter: { siteId?: string }) {

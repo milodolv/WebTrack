@@ -1,98 +1,57 @@
 import Link from "next/link";
-
-const FEATURES = [
-  {
-    title: "Parcours utilisateur",
-    description:
-      "Visualisez chaque session page par page : durée, device, source d'acquisition et events custom.",
-    icon: "→",
-  },
-  {
-    title: "Revenue fiable",
-    description:
-      "Revenus trackés server-to-server via API — pas bloqué par adblock, relié au visiteur via visitorId.",
-    icon: "$",
-  },
-  {
-    title: "Globe temps réel",
-    description:
-      "Visiteurs actifs sur un globe Cobe sombre, mis à jour toutes les 8 secondes.",
-    icon: "◉",
-  },
-  {
-    title: "Funnel configurable",
-    description:
-      "Définissez vos étapes de conversion et mesurez le drop-off entre chaque page ou event.",
-    icon: "▽",
-  },
-];
+import { PulseBackground } from "@/components/landing/PulseBackground";
+import { LandingNav } from "@/components/landing/LandingNav";
+import { LiveStatsBar } from "@/components/landing/LiveStatsBar";
+import { LandingFooter } from "@/components/landing/LandingFooter";
 
 export default function LandingPage() {
   return (
-    <div className="min-h-screen">
-      <nav className="mx-auto flex h-16 max-w-5xl items-center justify-between px-6">
-        <span className="text-xl font-bold text-gradient">WebTrack</span>
-        <Link
-          href="/dashboard"
-          className="rounded-xl bg-trace-accent px-4 py-2 text-sm font-medium text-white hover:opacity-90"
-        >
-          Dashboard
-        </Link>
-      </nav>
+    <div className="relative min-h-screen bg-background">
+      <PulseBackground />
+      <LandingNav />
 
-      <section className="mx-auto max-w-5xl px-6 pb-28 pt-24 text-center">
-        <div className="mx-auto mb-6 inline-flex items-center gap-2 rounded-full border border-trace-border bg-trace-card px-4 py-1.5 text-xs text-trace-muted">
-          <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-          Analytics interne — usage équipe
+      <main className="relative z-10 mx-auto max-w-6xl px-6 pb-20 pt-24 text-center md:pt-32">
+        {/* Eyebrow */}
+        <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1">
+          <span className="relative flex h-1.5 w-1.5">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-60 motion-reduce:animate-none" />
+            <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-accent" />
+          </span>
+          <span className="text-xs font-medium text-muted">Analytics en temps réel</span>
         </div>
-        <h1 className="text-4xl font-bold tracking-tight md:text-6xl">
-          Comprenez chaque
+
+        {/* Headline */}
+        <h1 className="mx-auto mt-8 max-w-3xl font-display text-4xl font-bold leading-[1.1] tracking-tight md:text-6xl">
+          Comprenez chaque visiteur.
           <br />
-          <span className="text-gradient">parcours visiteur</span>
+          <span className="text-gradient-accent">Mesurez chaque euro.</span>
         </h1>
-        <p className="mx-auto mt-6 max-w-xl text-lg text-trace-muted">
-          WebTrack suit le trafic de vos sites en temps réel. Sources, géolocalisation, funnels,
-          revenue S2S — tout en un dashboard.
+
+        <p className="mx-auto mt-6 max-w-lg text-base leading-relaxed text-muted md:text-lg">
+          WebTrack suit le trafic, le revenue et les parcours visiteurs — en temps réel,
+          sans cookie banner, avec une latence de collecte inférieure à 15&nbsp;ms.
         </p>
-        <div className="mt-10 flex justify-center gap-4">
+
+        {/* CTAs */}
+        <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
           <Link
             href="/dashboard"
-            className="rounded-xl bg-trace-accent px-6 py-3 text-sm font-medium text-white shadow-glow hover:opacity-90"
+            className="inline-flex h-11 items-center justify-center rounded-lg bg-accent px-6 text-sm font-medium text-white transition-colors hover:bg-accent-bright focus-visible:ring-accent"
           >
             Accéder au dashboard
           </Link>
+          <Link
+            href="#documentation"
+            className="inline-flex h-11 items-center justify-center rounded-lg border border-border bg-card px-6 text-sm font-medium text-foreground transition-colors hover:border-accent/40"
+          >
+            Voir la documentation
+          </Link>
         </div>
-      </section>
 
-      <section className="border-t border-trace-border bg-trace-card/30 py-24">
-        <div className="mx-auto max-w-5xl px-6">
-          <h2 className="mb-12 text-center text-2xl font-semibold">Tout ce qu&apos;il faut</h2>
-          <div className="grid gap-6 md:grid-cols-2">
-            {FEATURES.map((f) => (
-              <div key={f.title} className="card glow-border p-6">
-                <span className="text-2xl text-trace-accent">{f.icon}</span>
-                <h3 className="mt-3 text-lg font-medium">{f.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-trace-muted">{f.description}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+        <LiveStatsBar />
+      </main>
 
-      <section className="py-24">
-        <div className="mx-auto max-w-5xl px-6 text-center">
-          <h2 className="text-2xl font-semibold">Intégration en 2 lignes</h2>
-          <pre className="card glow-border mx-auto mt-8 max-w-lg overflow-x-auto p-5 text-left text-xs text-trace-muted">
-{`<script defer data-site="TRACKING_KEY"
-  src="https://votre-domaine.vercel.app/track.js">
-</script>`}
-          </pre>
-        </div>
-      </section>
-
-      <footer className="border-t border-trace-border py-8 text-center text-xs text-trace-muted">
-        WebTrack — Analytics interne · {new Date().getFullYear()}
-      </footer>
+      <LandingFooter />
     </div>
   );
 }

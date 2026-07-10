@@ -8,9 +8,9 @@ export default function DashboardLayout({
 }) {
   return (
     <SitesProvider>
-      <div className="min-h-screen bg-trace-bg">
+      <div className="mesh-bg min-h-screen">
         <DashboardNav />
-        <main className="mx-auto max-w-7xl px-4 py-6">{children}</main>
+        <main className="mx-auto max-w-[1400px] px-4 py-8 md:px-6">{children}</main>
       </div>
     </SitesProvider>
   );

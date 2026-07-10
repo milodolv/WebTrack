@@ -113,7 +113,7 @@ function countryVisitorCount(feat: GeoFeature, counts: Map<string, number>): num
     }
   }
 
-  for (const [name, count] of counts) {
+  for (const [name, count] of Array.from(counts.entries())) {
     if (candidates.some((c) => c.includes(name) || name.includes(c))) return count;
   }
   return 0;

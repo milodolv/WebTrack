@@ -1,34 +1,64 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  --trace-bg: #08080d;
-  --trace-card: #111118;
-  --trace-border: #1c1c28;
-  --trace-accent: #7C6FF0;
+  --wt-bg: #05070C;
+  --wt-card: #0B0E17;
+  --wt-border: #161B29;
+  --wt-fg: #E8ECF4;
+  --wt-muted: #8890A3;
+  --wt-accent: #3B82F6;
+  --wt-accent-bright: #60A5FA;
 }
 
-body {
-  background: var(--trace-bg);
-  color: #e8e8ed;
-  font-family: 'Inter', system-ui, sans-serif;
+@layer base {
+  body {
+    background-color: var(--wt-bg);
+    color: var(--wt-fg);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--wt-accent);
+    outline-offset: 2px;
+  }
 }
 
 @layer utilities {
-  .text-gradient {
-    @apply bg-gradient-to-r from-[#9b8ff5] to-[#7C6FF0] bg-clip-text text-transparent;
+  .text-gradient-accent {
+    background-image: linear-gradient(to right, var(--wt-accent), var(--wt-accent-bright));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
   }
-  .card {
-    @apply rounded-2xl border border-trace-border bg-trace-card;
-  }
-  .glow-border {
-    box-shadow: 0 0 0 1px rgba(124, 111, 240, 0.18), 0 0 24px rgba(124, 111, 240, 0.06);
+
+  .card-surface {
+    border-radius: 0.75rem;
+    border: 1px solid var(--wt-border);
+    background-color: var(--wt-card);
   }
 }
 
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #2a2a3a; border-radius: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #161b29;
+  border-radius: 3px;
+}

@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useState, useCallback } from "react";
 import { useSites } from "@/components/SitesProvider";
+import { ActivityFeed, type ActivityItem } from "@/components/ActivityFeed";
 
 const EarthGlobe = dynamic(() => import("@/components/EarthGlobe"), {
   ssr: false,
@@ -38,7 +39,8 @@ export default function RealtimePage() {
   const { selectedSiteId, sites } = useSites();
   const [siteFilter, setSiteFilter] = useState<string>("all");
   const [data, setData] = useState<RealtimeData | null>(null);
-  const [tab, setTab] = useState<"pages" | "referrers" | "countries" | "visitors" | "sites">("visitors");
+  const [activity, setActivity] = useState<ActivityItem[]>([]);
+  const [tab, setTab] = useState<"pages" | "referrers" | "countries" | "visitors" | "sites" | "activity">("visitors");
 
   const effectiveSite = siteFilter === "all" ? "all" : siteFilter || selectedSiteId;
 
@@ -47,6 +49,9 @@ export default function RealtimePage() {
     fetch(`/api/realtime?siteId=${effectiveSite}`)
       .then((r) => r.json())
       .then(setData);
+    fetch(`/api/activity?siteId=${effectiveSite}&limit=30`)
+      .then((r) => r.json())
+      .then((d) => setActivity(d.items || []));
   }, [effectiveSite]);
 
   useEffect(() => {
@@ -136,7 +141,7 @@ export default function RealtimePage() {
       <div className="absolute bottom-4 left-4 right-4 z-20 mx-auto max-w-3xl">
         <div className="rounded-2xl border border-trace-border/80 bg-trace-card/95 p-4 shadow-2xl backdrop-blur-md">
           <div className="mb-3 flex gap-2 overflow-x-auto">
-            {(["visitors", "sites", "pages", "referrers", "countries"] as const).map((t) => (
+            {(["visitors", "activity", "sites", "pages", "referrers", "countries"] as const).map((t) => (
               <button
                 key={t}
                 onClick={() => setTab(t)}
@@ -169,6 +174,16 @@ export default function RealtimePage() {
               {(!data?.visitors || data.visitors.length === 0) && (
                 <p className="py-4 text-center text-sm text-trace-muted">Aucun visiteur actif</p>
               )}
+            </div>
+          ) : tab === "activity" ? (
+            <div className="max-h-48 overflow-y-auto">
+              <ActivityFeed
+                items={activity}
+                siteId={
+                  effectiveSite && effectiveSite !== "all" ? effectiveSite : undefined
+                }
+                compact
+              />
             </div>
           ) : (
             <div className="grid max-h-36 grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-3">
